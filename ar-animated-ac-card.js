@@ -1,5 +1,5 @@
 /*! ARSmartHome - Animated AC Climate Card  |  github.com/marsh4200/ar_ac-lovelace */
-const AR_AC_VERSION = "1.6.0";
+const AR_AC_VERSION = "1.7.0";
 
 const MODE_META = {
   cool:      { label: "Cool", icon: "mdi:snowflake",     color: "#38bdf8", glyph: "cool" },
@@ -63,10 +63,19 @@ const GLYPHS =
   '<g class="gl gl-fan" style="fill:var(--accent)"><path d="M0 0 C 1.6 -4 4.6 -5.6 7 -4 C 5.6 -1.4 2.6 -0.4 0 0 Z"/><path transform="rotate(120)" d="M0 0 C 1.6 -4 4.6 -5.6 7 -4 C 5.6 -1.4 2.6 -0.4 0 0 Z"/><path transform="rotate(240)" d="M0 0 C 1.6 -4 4.6 -5.6 7 -4 C 5.6 -1.4 2.6 -0.4 0 0 Z"/><circle r="1.5"/></g>' +
   '<g class="gl gl-auto" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="stroke:var(--accent)"><path d="M5.5 -3 A 6 6 0 1 0 6.5 3.2"/><path d="M6.6 -6 L 6.6 -2.6 L 3.2 -2.6"/></g>';
 
+/* v1.7: mode particles carried out on the airflow. Coloured by --accent. */
+const PARTICLES =
+  '<symbol id="p-cool" overflow="visible"><g fill="none" stroke-width="1.3" stroke-linecap="round" style="stroke:var(--accent)">' +
+    '<line x1="0" y1="-4.5" x2="0" y2="4.5"/><line x1="-3.9" y1="-2.25" x2="3.9" y2="2.25"/><line x1="-3.9" y1="2.25" x2="3.9" y2="-2.25"/></g></symbol>' +
+  '<symbol id="p-heat" overflow="visible"><circle r="5.5" style="fill:var(--accent)" opacity="0.25"/><circle r="2.4" style="fill:var(--accent)"/><circle r="1" fill="#fff" opacity="0.8"/></symbol>' +
+  '<symbol id="p-dry" overflow="visible"><path d="M0 -4.6 C 2.8 -1 3.6 1.2 0 4.6 C -3.6 1.2 -2.8 -1 0 -4.6 Z" style="fill:var(--accent)"/><circle cx="-1" cy="1" r="0.9" fill="#fff" opacity="0.7"/></symbol>' +
+  '<symbol id="p-fan" overflow="visible"><path d="M-4 0 A 4 4 0 1 1 0 4" fill="none" stroke-width="1.4" stroke-linecap="round" style="stroke:var(--accent)"/></symbol>' +
+  '<symbol id="p-auto" overflow="visible"><circle r="2.3" style="fill:var(--accent)"/><circle r="4.6" fill="none" stroke-width="0.8" style="stroke:var(--accent)" opacity="0.5"/></symbol>';
+
 const STYLE =
 ':host{display:block}' +
-'.card{--accent:#38bdf8;--flowdur:1.6s;--surface:#10151c;--ink:#e7ecf3;--muted:#8b97a7;--line:rgba(255,255,255,0.12);--fill:rgba(255,255,255,0.04);--fill2:rgba(255,255,255,0.10);--edge:rgba(255,255,255,0.08);--shadow:none;background:var(--surface);border:0.5px solid var(--edge);border-radius:22px;padding:18px;color:var(--ink);font-family:var(--mdc-typography-font-family,Roboto,sans-serif);box-shadow:var(--shadow);transition:background .3s,color .3s;}' +
-'.card.light{--surface:#f5f7fa;--ink:#1b2430;--muted:#5d6975;--line:rgba(0,0,0,0.12);--fill:rgba(0,0,0,0.03);--fill2:rgba(0,0,0,0.06);--edge:rgba(0,0,0,0.07);--shadow:0 6px 20px rgba(20,30,45,0.08);}' +
+'.card{position:relative;overflow:hidden;isolation:isolate;--accent:#38bdf8;--flowdur:1.6s;--surface:#10151c;--surface2:#161d27;--ink:#e7ecf3;--muted:#8b97a7;--line:rgba(255,255,255,0.12);--fill:rgba(255,255,255,0.04);--fill2:rgba(255,255,255,0.10);--edge:rgba(255,255,255,0.08);--shadow:none;background:linear-gradient(180deg,var(--surface2) 0%,var(--surface) 55%);border:0.5px solid var(--edge);border-radius:22px;padding:18px;color:var(--ink);font-family:var(--mdc-typography-font-family,Roboto,sans-serif);box-shadow:var(--shadow);transition:background .3s,color .3s;}' +
+'.card.light{--surface:#f5f7fa;--surface2:#ffffff;--ink:#1b2430;--muted:#5d6975;--line:rgba(0,0,0,0.12);--fill:rgba(0,0,0,0.03);--fill2:rgba(0,0,0,0.06);--edge:rgba(0,0,0,0.07);--shadow:0 6px 20px rgba(20,30,45,0.08);}' +
 '.hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;}' +
 '.title{font-size:15px;font-weight:500;}' +
 '.sub{font-size:12px;color:var(--muted);margin-top:3px;display:flex;align-items:center;gap:7px;flex-wrap:wrap;}' +
@@ -102,7 +111,7 @@ const STYLE =
 '.stepper{display:flex;align-items:center;gap:14px;}' +
 '.round{width:42px;height:42px;border-radius:50%;--mdc-icon-size:20px;}' +
 '.tgt{text-align:center;min-width:78px;}' +
-'.big{font-size:34px;font-weight:500;line-height:1;}' +
+'.big{font-size:34px;font-weight:500;line-height:1;font-variant-numeric:tabular-nums;}' +
 '.big .u{font-size:18px;}' +
 '.tlbl{font-size:11px;color:var(--muted);}' +
 '.modes{display:grid;gap:8px;margin-top:14px;}' +
@@ -120,6 +129,56 @@ const STYLE =
 '.card.off .big,.card.off .tlbl{opacity:.45;}' +
 '.card.off #disp{opacity:.4;}' +
 '.warn{padding:16px;color:#fb923c;font-size:13px;}' +
+/* ---- v1.7 ---- */
+'.card::before{content:"";position:absolute;inset:-25% -15% auto;height:80%;background:radial-gradient(ellipse at 50% 40%,var(--accent),transparent 62%);opacity:0;transition:opacity 1.2s ease,background .6s;pointer-events:none;z-index:-1;}' +
+'.card.blowing::before{opacity:.16;}.card.light.blowing::before{opacity:.12;}.card.calm::before{opacity:.05;}' +
+'#streamswrap{transition:opacity .7s ease;}' +
+'#streamsoft path{animation:blow var(--flowdur) ease-in infinite;}' +
+'#parts .pt{animation:pfall calc(var(--flowdur) * 2.3) linear infinite;opacity:0;}' +
+'.card.calm #parts{opacity:0;}' +
+'#parts{transition:opacity .6s;}' +
+'#louver{transition:d .7s cubic-bezier(.3,1.4,.5,1),fill .4s;}' +
+'.card:not(.off):not(.dispoff) #led{animation:led 2.6s ease-in-out infinite;}' +
+'.sheen{animation:sheen 7s ease-in-out infinite;}' +
+'.card.off .sheen,.card.dispoff .sheen{display:none;}' +
+'.card:not(.off) .power{animation:pwr 2.6s ease-out infinite;}' +
+'.adot{width:7px;height:7px;border-radius:50%;background:var(--accent);display:inline-block;animation:led 1.6s ease-in-out infinite;box-shadow:0 0 6px var(--accent);}' +
+'.card.blowing .fanchip ha-icon{animation:spin calc(var(--flowdur) * 1.1) linear infinite;}' +
+'.mode.active ha-icon{animation:spin 8s linear infinite;}' +
+'.mode.active[data-mode="heat"] ha-icon{animation:flicker 1.4s ease-in-out infinite;}' +
+'.mode.active[data-mode="dry"] ha-icon{animation:bob 1.8s ease-in-out infinite;}' +
+'.mode.active[data-mode="fan_only"] ha-icon{animation:spin 1.6s linear infinite;}' +
+'.mode.active[data-mode="auto"] ha-icon,.mode.active[data-mode="heat_cool"] ha-icon{animation:spin 3s linear infinite;}' +
+'.swing.on ha-icon{animation:bob 1.6s ease-in-out infinite;}' +
+'.mode,.fan,.preset,.round{position:relative;overflow:hidden;}' +
+'.mode:hover,.fan:hover,.preset:hover,.iconbtn:hover{border-color:var(--accent);}' +
+'.mode,.fan,.preset{animation:rise .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 40ms);}' +
+'.rip{position:absolute;border-radius:50%;background:var(--accent);opacity:.35;transform:scale(0);animation:rip .55s ease-out forwards;pointer-events:none;}' +
+'.ctl{margin-top:2px;}' +
+'.tgt{position:relative;width:124px;height:124px;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}' +
+'.gauge{position:absolute;inset:0;width:100%;height:100%;overflow:visible;}' +
+'.gauge .trk{stroke:var(--line);}' +
+'.gauge .tick{stroke:var(--line);}' +
+'.gauge .fill{stroke:var(--accent);transition:stroke-dasharray .7s cubic-bezier(.2,.8,.2,1),stroke .4s;filter:drop-shadow(0 0 4px var(--accent));}' +
+'.gauge .rm{transition:transform .8s cubic-bezier(.2,.8,.2,1);transform-origin:66px 66px;}' +
+'.gauge .rm circle{fill:var(--surface);stroke:var(--ink);stroke-width:2;}' +
+'.card.off .gauge .fill{opacity:.35;filter:none;}' +
+'.big{position:relative;}' +
+'.big.pop{animation:pop .45s cubic-bezier(.3,1.6,.5,1);}' +
+'#disp.pop{animation:lcdflash .5s ease-out;}' +
+'@keyframes pfall{0%{transform:translate(0,0) rotate(0) scale(.5);opacity:0}15%{opacity:1}80%{opacity:.8}100%{transform:translate(var(--dx),74px) rotate(var(--r)) scale(1.1);opacity:0}}' +
+'@keyframes led{0%,100%{opacity:1}50%{opacity:.4}}' +
+'@keyframes sheen{0%,62%{transform:translateX(-140px)}100%{transform:translateX(460px)}}' +
+'@keyframes pwr{0%{box-shadow:0 0 14px -2px var(--accent),0 0 0 0 var(--accent)}100%{box-shadow:0 0 14px -2px var(--accent),0 0 0 10px transparent}}' +
+'@keyframes spin{to{transform:rotate(360deg)}}' +
+'@keyframes flicker{0%,100%{transform:scale(1) translateY(0)}30%{transform:scale(1.12,.94) translateY(1px)}60%{transform:scale(.94,1.1) translateY(-1px)}}' +
+'@keyframes bob{0%,100%{transform:translateY(-1.5px)}50%{transform:translateY(1.5px)}}' +
+'@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}' +
+'@keyframes rip{to{transform:scale(1);opacity:0}}' +
+'@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.14)}100%{transform:scale(1)}}' +
+'@keyframes lcdflash{0%{opacity:.2}100%{opacity:1}}' +
+'@media (max-width:400px){.tgt{width:112px;height:112px}.big{font-size:30px}.stepper{gap:8px}.round{width:38px;height:38px}}' +
+'@media (prefers-reduced-motion:reduce){#streams path,#streamsoft path,#parts .pt,#streamswrap.swinging,.card.blowing #glow,#led,.sheen,.power,.adot,.fanchip ha-icon,.mode ha-icon,.swing ha-icon,.mode,.fan,.preset,.big.pop,#disp.pop{animation:none!important}#parts{display:none}.rip{display:none}}' +
 '@keyframes blow{0%{transform:translateY(-6px);opacity:0}20%{opacity:.9}100%{transform:translateY(64px);opacity:0}}' +
 '@keyframes glowpulse{0%,100%{opacity:.2}50%{opacity:.4}}' +
 '@keyframes sweep{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(9deg)}}';
@@ -181,14 +240,14 @@ class ArAnimatedAcCard extends HTMLElement {
 
     const modeBtns = hvacModes.map((m) => {
       const meta = MODE_META[m] || { label: this._pretty(m), icon: "mdi:dots-horizontal" };
-      return '<button class="mode" data-mode="' + m + '"><ha-icon icon="' + meta.icon + '"></ha-icon><span>' + meta.label + '</span></button>';
+      return '<button class="mode" style="--i:' + hvacModes.indexOf(m) + '" data-mode="' + m + '"><ha-icon icon="' + meta.icon + '"></ha-icon><span>' + meta.label + '</span></button>';
     }).join("");
     const presetBtns = presetModes.map((p) => {
       const pm = presetMeta(p);
       const lbl = pm.label || this._pretty(p);
-      return '<button class="preset" data-preset="' + p + '" title="' + lbl + '"><ha-icon icon="' + pm.icon + '"></ha-icon><span>' + lbl + '</span></button>';
+      return '<button class="preset" style="--i:' + (hvacModes.length + presetModes.indexOf(p)) + '" data-preset="' + p + '" title="' + lbl + '"><ha-icon icon="' + pm.icon + '"></ha-icon><span>' + lbl + '</span></button>';
     }).join("");
-    const fanBtns = fanModes.map((f) => '<button class="fan" data-fan="' + f + '">' + this._pretty(f) + '</button>').join("");
+    const fanBtns = fanModes.map((f, i) => '<button class="fan" style="--i:' + (hvacModes.length + i) + '" data-fan="' + f + '">' + this._pretty(f) + '</button>').join("");
 
     root.innerHTML =
       '<style>' + STYLE + '</style>' +
@@ -204,20 +263,30 @@ class ArAnimatedAcCard extends HTMLElement {
             '<linearGradient id="argloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.85"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient>' +
             '<linearGradient id="arlip" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c2c9d3"/><stop offset="1" stop-color="#9aa3af"/></linearGradient>' +
             '<filter id="arblr"><feGaussianBlur stdDeviation="10"/></filter>' +
+            '<linearGradient id="arstream" gradientUnits="userSpaceOnUse" x1="0" y1="90" x2="0" y2="160"><stop offset="0" style="stop-color:var(--accent)" stop-opacity="1"/><stop offset="1" style="stop-color:var(--accent)" stop-opacity="0.05"/></linearGradient>' +
+            '<linearGradient id="arsheen" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="0.5" stop-color="#fff" stop-opacity="0.75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>' +
+            '<clipPath id="arbodyclip"><rect x="20" y="12" width="320" height="64" rx="15"/></clipPath>' +
+            '<filter id="arlcd" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>' +
+            PARTICLES +
             '<filter id="ards" x="-20%" y="-20%" width="140%" height="170%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#000" flood-opacity="0.28"/></filter>' +
           '</defs>' +
           '<ellipse id="glow" cx="180" cy="178" rx="120" ry="16" style="fill:var(--accent)" opacity="0.3" filter="url(#arblr)"/>' +
-          '<g id="streamswrap"><g id="streams" fill="none" stroke="var(--accent)" stroke-width="3.6" stroke-linecap="round"></g></g>' +
+          '<g id="streamswrap">' +
+            '<g id="streamsoft" fill="none" stroke="url(#arstream)" stroke-width="8" stroke-linecap="round" opacity="0.1"></g>' +
+            '<g id="streams" fill="none" stroke="url(#arstream)" stroke-width="3.2" stroke-linecap="round"></g>' +
+            '<g id="parts"></g>' +
+          '</g>' +
           '<g filter="url(#ards)">' +
             '<rect x="20" y="12" width="320" height="64" rx="15" fill="url(#arbody)" stroke="#bcc5cf" stroke-width="0.5"/>' +
             '<rect x="22" y="13" width="316" height="20" rx="13" fill="url(#argloss)"/>' +
             '<line x1="28" y1="31" x2="332" y2="31" stroke="#cdd4dd" stroke-width="1"/>' +
             '<g stroke="#d9dfe7" stroke-width="2" stroke-linecap="round"><line x1="40" y1="46" x2="206" y2="46"/><line x1="40" y1="53" x2="206" y2="53"/><line x1="40" y1="60" x2="206" y2="60"/></g>' +
             '<rect x="226" y="39" width="106" height="29" rx="8" fill="#0a141f"/>' +
-            '<g id="modeglyph" transform="translate(248,54)">' + GLYPHS + '</g>' +
-            '<text id="disp" x="298" y="59" text-anchor="middle" font-family="monospace" font-size="17" style="fill:var(--accent)">--</text>' +
+            '<g id="modeglyph" transform="translate(248,54)" filter="url(#arlcd)">' + GLYPHS + '</g>' +
+            '<text id="disp" filter="url(#arlcd)" x="298" y="59" text-anchor="middle" font-family="monospace" font-size="17" style="fill:var(--accent)">--</text>' +
             '<circle id="led" cx="40" cy="23" r="4" style="fill:var(--accent)"/>' +
             '<text id="brand" x="206" y="25" text-anchor="end" font-family="sans-serif" font-size="8" fill="#9aa4b1"></text>' +
+            '<g clip-path="url(#arbodyclip)"><rect class="sheen" x="0" y="8" width="44" height="72" fill="url(#arsheen)" opacity="0.55" transform="skewX(-20)"/></g>' +
           '</g>' +
           '<path d="M34 76 L326 76 L318 90 L42 90 Z" fill="url(#arlip)" stroke="#aab2bd" stroke-width="0.5"/>' +
           '<rect x="60" y="80" width="240" height="5" rx="2.5" fill="#10202e"/>' +
@@ -226,7 +295,14 @@ class ArAnimatedAcCard extends HTMLElement {
         '<div class="ctl" id="controls">' +
           '<div class="metric" id="curwrap"><span class="k">Room</span><span class="v"><ha-icon icon="mdi:thermometer"></ha-icon><span id="cur">--</span></span></div>' +
           '<div class="stepper"><button class="iconbtn round" id="down" title="Lower"><ha-icon icon="mdi:minus"></ha-icon></button>' +
-          '<div class="tgt"><div class="big" id="big">--</div><div class="tlbl">target</div></div>' +
+          '<div class="tgt">' +
+            '<svg class="gauge" viewBox="0 0 132 132" aria-hidden="true">' +
+              '<g id="ticks"></g>' +
+              '<path class="trk" d="M26.4 105.6 A 56 56 0 1 1 105.6 105.6" fill="none" stroke-width="5" stroke-linecap="round" pathLength="100"/>' +
+              '<path class="fill" id="gfill" d="M26.4 105.6 A 56 56 0 1 1 105.6 105.6" fill="none" stroke-width="5" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100"/>' +
+              '<g class="rm" id="grm"><circle cx="122" cy="66" r="4.2"/></g>' +
+            '</svg>' +
+            '<div class="big" id="big">--</div><div class="tlbl">target</div></div>' +
           '<button class="iconbtn round" id="up" title="Raise"><ha-icon icon="mdi:plus"></ha-icon></button></div>' +
           '<div class="metric end" id="humwrap"><span class="k">Humidity</span><span class="v"><ha-icon icon="mdi:water"></ha-icon><span id="hum">--</span></span></div>' +
         '</div>' +
@@ -245,6 +321,8 @@ class ArAnimatedAcCard extends HTMLElement {
       curwrap: root.getElementById("curwrap"), humwrap: root.getElementById("humwrap"), big: root.getElementById("big"),
       louver: root.getElementById("louver"), swing: root.getElementById("swing"), streamswrap: root.getElementById("streamswrap"),
       streams: root.getElementById("streams"), brand: root.getElementById("brand"),
+      streamsoft: root.getElementById("streamsoft"), parts: root.getElementById("parts"),
+      gfill: root.getElementById("gfill"), grm: root.getElementById("grm"),
       unit: root.getElementById("unit"), controls: root.getElementById("controls"),
       modesEl: root.getElementById("modes"), fanrow: root.getElementById("fanrow"),
       presetsEl: root.getElementById("presets"), dispbtn: root.getElementById("dispbtn"),
@@ -256,7 +334,53 @@ class ArAnimatedAcCard extends HTMLElement {
       p.setAttribute("d", "M" + x0 + " 92 Q " + xCtrl + " 126 " + xEnd + " 158");
       p.style.animationDelay = (i * 0.16) + "s";
       this._el.streams.appendChild(p);
+      const soft = p.cloneNode();
+      this._el.streamsoft.appendChild(soft);
     }
+
+    /* v1.7: particles riding the airflow. Stable pseudo-random layout. */
+    const NS = "http://www.w3.org/2000/svg";
+    this._uses = [];
+    for (let i = 0; i < 14; i++) {
+      const r1 = ((i * 73) % 100) / 100, r2 = ((i * 37 + 11) % 100) / 100;
+      const x0 = 78 + r1 * 204;
+      const outer = document.createElementNS(NS, "g");
+      outer.setAttribute("transform", "translate(" + x0.toFixed(1) + " 96)");
+      const g = document.createElementNS(NS, "g");
+      g.setAttribute("class", "pt");
+      g.style.setProperty("--dx", ((x0 - 180) * 0.5 + (r2 - 0.5) * 18).toFixed(1) + "px");
+      g.style.setProperty("--r", Math.round((r2 - 0.5) * 360) + "deg");
+      g.style.animationDelay = (-(i / 14) * 2.3 * 1.6).toFixed(2) + "s";
+      const u = document.createElementNS(NS, "use");
+      u.setAttribute("href", "#p-cool");
+      g.appendChild(u); outer.appendChild(g); this._el.parts.appendChild(outer);
+      this._uses.push(u);
+    }
+
+    /* v1.7: gauge tick marks around the 270 degree arc. */
+    const ticks = root.getElementById("ticks");
+    for (let i = 0; i <= 27; i++) {
+      const ang = (135 + i * 10) * Math.PI / 180;
+      const r1 = i % 9 === 0 ? 45 : 47.5, r2 = 50;
+      const l = document.createElementNS(NS, "line");
+      l.setAttribute("x1", (66 + r1 * Math.cos(ang)).toFixed(2)); l.setAttribute("y1", (66 + r1 * Math.sin(ang)).toFixed(2));
+      l.setAttribute("x2", (66 + r2 * Math.cos(ang)).toFixed(2)); l.setAttribute("y2", (66 + r2 * Math.sin(ang)).toFixed(2));
+      l.setAttribute("class", "tick"); l.setAttribute("stroke-width", i % 9 === 0 ? "1.6" : "1");
+      ticks.appendChild(l);
+    }
+
+    /* v1.7: touch ripple on buttons. */
+    root.addEventListener("pointerdown", (ev) => {
+      const b = ev.composedPath().find((n) => n.classList && (n.classList.contains("mode") || n.classList.contains("fan") ||
+        n.classList.contains("preset") || n.classList.contains("round")));
+      if (!b) return;
+      const r = b.getBoundingClientRect(), d = Math.max(r.width, r.height) * 2;
+      const s = document.createElement("span");
+      s.className = "rip";
+      s.style.cssText = "width:" + d + "px;height:" + d + "px;left:" + (ev.clientX - r.left - d / 2) + "px;top:" + (ev.clientY - r.top - d / 2) + "px";
+      b.appendChild(s);
+      setTimeout(() => s.remove(), 600);
+    });
 
     root.getElementById("power").onclick = () => this._togglePower();
     root.getElementById("up").onclick = () => this._stepTemp(1);
@@ -429,7 +553,7 @@ class ArAnimatedAcCard extends HTMLElement {
       E.sub.textContent = this._pretty(mode);
     } else if (isOn) {
       const verb = action && ACTION_VERB[action] ? ACTION_VERB[action] : (MODE_META[mode] ? MODE_META[mode].label : this._pretty(mode));
-      let html = verb + (hasTarget ? " · " + targetStr + unit : "");
+      let html = (blowing ? '<span class="adot"></span>' : "") + verb + (hasTarget ? " · " + targetStr + unit : "");
       if (a.preset_mode && !/^none$/i.test(a.preset_mode)) {
         const pm = presetMeta(a.preset_mode);
         html += ' <span class="presetchip"><ha-icon icon="' + pm.icon + '"></ha-icon>' + (pm.label || this._pretty(a.preset_mode)) + "</span>";
@@ -444,6 +568,27 @@ class ArAnimatedAcCard extends HTMLElement {
     // rather than blanking it to "--". Dimmed via CSS when the unit is off.
     E.disp.textContent = hasTarget ? targetStr + "°" : "--";
     E.big.innerHTML = hasTarget ? targetStr + '<span class="u">' + unit + "</span>" : "--";
+    if (this._lastTarget !== undefined && this._lastTarget !== targetStr) {
+      [E.big, E.disp].forEach((n) => { n.classList.remove("pop"); void n.getBoundingClientRect(); n.classList.add("pop"); });
+    }
+    this._lastTarget = targetStr;
+
+    /* v1.7: setpoint arc + room-temperature marker across min..max. */
+    const gmin = this._num(a.min_temp) != null ? this._num(a.min_temp) : 16;
+    const gmax = this._num(a.max_temp) != null ? this._num(a.max_temp) : 30;
+    const frac = (v) => Math.max(0, Math.min(1, (v - gmin) / ((gmax - gmin) || 1)));
+    const tv = t.range ? t.high : t.value;
+    E.gfill.setAttribute("stroke-dasharray", (tv != null ? (frac(tv) * 100).toFixed(1) : 0) + " 100");
+    const room = this._num(a.current_temperature);
+    E.grm.style.display = room != null && this._config.show_current !== false ? "" : "none";
+    if (room != null) E.grm.style.transform = "rotate(" + (135 + frac(room) * 270).toFixed(1) + "deg)";
+
+    /* v1.7: particle type follows the mode. */
+    const pkind = { cool: "cool", heat: "heat", dry: "dry", fan_only: "fan", auto: "auto", heat_cool: "auto" }[mode] || "auto";
+    if (this._pkind !== pkind) {
+      this._pkind = pkind;
+      (this._uses || []).forEach((u) => u.setAttribute("href", "#p-" + pkind));
+    }
 
     this.shadowRoot.querySelectorAll("#modeglyph .gl").forEach((g) => (g.style.display = "none"));
     if (isOn && meta.glyph) {
@@ -461,6 +606,7 @@ class ArAnimatedAcCard extends HTMLElement {
 
     const swingOn = a.swing_mode && a.swing_mode !== "off";
     E.louver.setAttribute("d", isOn ? LOUVER_OPEN : LOUVER_SHUT);
+    E.louver.style.d = 'path("' + (isOn ? LOUVER_OPEN : LOUVER_SHUT) + '")';
     E.streamswrap.classList.toggle("swinging", isOn && swingOn);
 
     const collapse = Array.isArray(this._config.collapse_when_off) ? this._config.collapse_when_off : [];
@@ -480,7 +626,10 @@ class ArAnimatedAcCard extends HTMLElement {
       E.dispbtn.title = "Display light" + (dOn === true ? " (on)" : dOn === false ? " (off)" : "");
     }
     this.shadowRoot.querySelectorAll(".preset").forEach((b) => b.classList.toggle("active", b.dataset.preset === a.preset_mode && isOn));
-    if (E.swing) E.swing.style.color = isOn && swingOn ? meta.color : "var(--muted)";
+    if (E.swing) {
+      E.swing.style.color = isOn && swingOn ? meta.color : "var(--muted)";
+      E.swing.classList.toggle("on", !!(isOn && swingOn));
+    }
   }
 }
 
@@ -569,7 +718,7 @@ window.customCards = window.customCards || [];
 window.customCards.push({
   type: "ar-animated-ac-card",
   name: "AR Animated AC Card",
-  description: "Animated wall-split air conditioner climate card with downward airflow, swing sweep, presets, on-unit mode glyph and dark/light themes.",
+  description: "Animated wall-split air conditioner climate card with mode particles, temperature dial, swing sweep, presets, on-unit mode glyph and dark/light themes.",
   preview: true,
   documentationURL: "https://github.com/marsh4200/ar_ac-lovelace",
 });

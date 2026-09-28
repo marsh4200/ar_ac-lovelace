@@ -2,7 +2,7 @@
 
 An animated wall-split air conditioner climate card for Home Assistant. A realistic indoor split unit throws air **down and out into the room**, the louver opens downward, swing sweeps the throw side-to-side, the on-unit LCD shows the active mode symbol beside the temperature, and the accent colour follows the HVAC mode. Single dependency-free custom element with a visual config editor and dark/light backgrounds.
 
-![version](https://img.shields.io/badge/version-1.6.0-38bdf8)
+![version](https://img.shields.io/badge/version-1.7.0-38bdf8)
 ![hacs](https://img.shields.io/badge/HACS-Dashboard-41bdf5)
 
 Repo: `marsh4200/ar_ac-lovelace` · card type: `custom:ar-animated-ac-card`
@@ -89,6 +89,19 @@ step: 1
 - The setpoint stays visible when the unit is off (dimmed) instead of blanking to `--`. If it still shows `--`, open the browser console: the card logs the attribute names it can see so you can point `temperature_attribute` at the right one.
 
 ## Changelog
+
+### 1.7.0
+- Visual and animation overhaul, no config changes
+- Mode particles ride the airflow: ice crystals (cool), embers (heat), droplets (dry), swirls (fan), dots (auto); speed follows the fan mode and they sweep with swing
+- Airflow streams fade along their length with a soft haze behind them
+- Room glow in the mode colour fades in while the unit runs
+- Glowing LCD, pulsing status LED, periodic gloss sheen on the unit, springy louver open/close
+- New temperature dial round the setpoint (min–max arc with a room-temperature marker); both animate on change
+- Setpoint pops and the LCD flashes when it changes
+- Tap ripples on buttons; active mode icon animates (snowflake turns, flame flickers, fan spins, drop bobs); swing arrow bobs while swinging
+- Power button pulses while running; live dot beside the action in the status line
+- Buttons slide in on load
+- `prefers-reduced-motion` switches all of the new motion off
 
 ### 1.6.0
 - Preset mode support: preset buttons from the entity's `preset_modes` with icons for eco/saver, boost/turbo, sleep, WindFree, quiet, away, home, comfort, 8°C heat and more
